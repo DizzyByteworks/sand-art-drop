@@ -61,6 +61,13 @@ let won = false;
 let scratching = false;
 let scratchX = -1;
 let scratchY = -1;
+// Goal/coverage state from extracted level data:
+// - levelTargets: number of bucket fills needed to clear the level (MainTargets in the original game)
+// - levelSequences: number of active bucket sequences (SequencesCount)
+// - filledBuckets: bucket fills completed so far
+let levelTargets = 0;
+let levelSequences = 4;
+let filledBuckets = 0;
 
 // V-funnel boundary: a smooth converging funnel so sand cascades toward the center spout,
 // with the full bottom row open so sand actually reaches the spout instead of piling up.
@@ -162,6 +169,14 @@ function loadLevel(lvl, displayNum) {
   ended = false;
   won = false;
   clearedGrains = 0;
+  filledBuckets = 0;
+  // Goal/coverage data from the original game level object
+  levelTargets = Number(lvl.MainTargets) > 0 ? Math.floor(Number(lvl.MainTargets)) : 0;
+  levelSequences = Number(lvl.SequencesCount) > 0 ? Math.floor(Number(lvl.SequencesCount)) : 4;
+  // Progress toast toward the fill target (only meaningful when MainTargets exists)
+  if (levelTargets > 0) {
+    showToast(`Goal: fill ${levelTargets} bucket${levelTargets === 1 ? '' : 's'}`);
+  }
 
   lvl.draw(colorGrid, N);
   totalGrains = 0;
@@ -314,18 +329,44 @@ function stepSand() {
           }
         }
       } else {
-        // Not at wall: 85% downhill deterministic, 15% random for natural variation
-        dir = Math.random() < 0.85 ? (Math.random() < 0.5 ? -1 : 1) : towardCenter;
+        // Angle of repose: evaluate both diagonal drops, prefer steeper side
+        const leftDir = -1, rightDir = 1;
+        const leftX = x + leftDir;
+        const rightX = x + rightDir;
+        const leftTargetIdx = below + leftDir;
+        const rightTargetIdx = below + rightDir;
+        
+        let leftFree = false, rightFree = false;
+        if (leftX >= 0 && leftX < N && isInsideFunnel(leftX, y + 1) && stateGrid[leftTargetIdx] === 0) {
+          leftFree = true;
+        }
+        if (rightX >= 0 && rightX < N && isInsideFunnel(rightX, y + 1) && stateGrid[rightTargetIdx] === 0) {
+          rightFree = true;
+        }
+        
+        // Prefer side with free target; break ties with slight randomness toward center
+        if (leftFree && rightFree) {
+          // Both available: slight bias toward center for natural flow
+          dir = Math.random() < 0.75 ? towardCenter : -towardCenter;
+        } else if (leftFree) {
+          dir = leftDir;
+        } else if (rightFree) {
+          dir = rightDir;
+        } else {
+          // Both blocked — pile up here
+          continue;
+        }
       }
 
       const x1 = x + dir;
       const x2 = x - dir;
+      const x1Idx = below + dir;
 
-      // Try primary diagonal direction first
-      if (x1 >= 0 && x1 < N && isInsideFunnel(x1, y + 1) && stateGrid[below + dir] === 0) {
-        colorGrid[below + dir] = colorGrid[i];
-        stateGrid[below + dir] = 2;
-        shadeGrid[below + dir] = shadeGrid[i];
+      // Execute diagonal move in chosen direction
+      if (x1 >= 0 && x1 < N && isInsideFunnel(x1, y + 1) && stateGrid[x1Idx] === 0) {
+        colorGrid[x1Idx] = colorGrid[i];
+        stateGrid[x1Idx] = 2;
+        shadeGrid[x1Idx] = shadeGrid[i];
         colorGrid[i] = 0;
         stateGrid[i] = 0;
       } else if (x2 >= 0 && x2 < N && isInsideFunnel(x2, y + 1) && stateGrid[below - dir] === 0) {
@@ -365,7 +406,12 @@ function stepLoopAndBuckets() {
         if (entry.b.remaining <= 0) {
           columns[entry.colIdx].shift();
           sfx.playClear(2);
-          showToast('Bucket Filled!');
+          filledBuckets++;
+          if (levelTargets > 0) {
+            showToast(`Bucket Filled! ${Math.min(filledBuckets, levelTargets)}/${levelTargets}`);
+          } else {
+            showToast('Bucket Filled!');
+          }
           domDirty = true;
         }
         break;
@@ -400,13 +446,19 @@ function stepLoopAndBuckets() {
   if (!ended) {
     const anyBucketsLeft = columns.some((c) => c.length > 0);
     const loopClogged = filledSlots >= LOOP_SLOTS * 0.92;
-    if (!anyBucketsLeft || clearedPct >= 100) {
+    // Original game win: fill all MainTargets bucket sequences (SequencesCount buckets cycle).
+    // If a level has no MainTargets data, fall back to clearing all sand/buckets.
+    const targetReached = levelTargets > 0 && filledBuckets >= levelTargets;
+    const clearedAll = !anyBucketsLeft || clearedPct >= 100;
+    if (targetReached || clearedAll) {
       ended = true;
       won = true;
       sfx.playClear(4);
       modalEmojiEl.textContent = '🎉';
       modalTitleEl.textContent = 'Level Complete!';
-      modalMsgEl.textContent = `You cleared "${currentLevel.name}"!`;
+      modalMsgEl.textContent = levelTargets > 0
+        ? `You filled all ${levelTargets} buckets in "${currentLevel.name}"!`
+        : `You cleared "${currentLevel.name}"!`;
       modalBtnEl.textContent = 'Next Level';
       overlayEl.classList.remove('hidden');
     } else if (loopClogged) {
@@ -422,6 +474,18 @@ function stepLoopAndBuckets() {
   }
 }
 
+// Precompute per-pixel grain noise for granular sand texture
+const grainNoiseGrid = new Uint8Array(N * N);
+function initGrainNoise() {
+  for (let i = 0; i < N * N; i++) {
+    // Deterministic hash-based noise for sand grain appearance
+    const h1 = Math.sin(i * 12.9898) * 43758.5453;
+    const h2 = Math.sin(i * 78.233) * 26791.3451;
+    grainNoiseGrid[i] = Math.floor(((h1 + h2) % 1) * 20) - 10; // Range: -10 to +9
+  }
+}
+initGrainNoise();
+
 function renderSandCanvas() {
   const data = imgData.data;
   for (let y = 0; y < N; y++) {
@@ -430,22 +494,41 @@ function renderSandCanvas() {
       const p = i * 4;
       const c = colorGrid[i];
       if (c === 0) {
-        // Deep purple funnel cavity background
-        data[p] = 108;
-        data[p + 1] = 91;
-        data[p + 2] = 158;
+        // Deep purple funnel cavity background with subtle gradient
+        const gradient = Math.floor((y / N) * 30) - 15;
+        data[p] = 108 + Math.floor(gradient * 0.5);
+        data[p + 1] = 91 + gradient;
+        data[p + 2] = 158 + Math.floor(gradient * 0.7);
         data[p + 3] = 255;
       } else {
         const rgb = currentLevel.colors[c - 1] || currentLevel.colors[0] || [255, 255, 255];
         const sh = shadeGrid[i] + (stateGrid[i] === 2 ? 10 : 0);
-        data[p] = Math.max(0, Math.min(255, rgb[0] + sh));
-        data[p + 1] = Math.max(0, Math.min(255, rgb[1] + sh));
-        data[p + 2] = Math.max(0, Math.min(255, rgb[2] + sh));
+        
+        // Add grain noise texture to simulate sand grains
+        const grainOffset = grainNoiseGrid[i];
+        
+        data[p] = Math.max(0, Math.min(255, rgb[0] + sh + grainOffset));
+        data[p + 1] = Math.max(0, Math.min(255, rgb[1] + sh + grainOffset));
+        data[p + 2] = Math.max(0, Math.min(255, rgb[2] + sh + grainOffset));
         data[p + 3] = 255;
       }
     }
   }
   ctx.putImageData(imgData, 0, 0);
+
+  // Add glow effect for active sand regions (stateGrid === 2, loose mixing sand)
+  ctx.globalCompositeOperation = 'screen';
+  for (let y = 1; y < N - 1; y++) {
+    for (let x = 1; x < N - 1; x++) {
+      const i = y * N + x;
+      if (stateGrid[i] === 2 && colorGrid[i] !== 0) {
+        // Glow around active sand
+        ctx.fillStyle = 'rgba(255,255,255,0.15)';
+        ctx.fillRect(x, y, 3, 3);
+      }
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
 
   if (scratching) {
     ctx.strokeStyle = 'rgba(255,255,255,0.65)';
@@ -492,17 +575,20 @@ function renderOvalLoop() {
   const pad = 15;
   const r = (h - pad * 2) / 2;
 
-  // Outer stadium track shell
+  // Outer stadium track shell with gradient
+  const trackGradient = ovalCtx.createLinearGradient(0, pad, 0, h - pad);
+  trackGradient.addColorStop(0, '#3d2d6b');
+  trackGradient.addColorStop(1, '#2a1e4f');
   ovalCtx.lineWidth = 24;
   ovalCtx.lineCap = 'round';
-  ovalCtx.strokeStyle = '#382861';
+  ovalCtx.strokeStyle = trackGradient;
   ovalCtx.beginPath();
   ovalCtx.roundRect(pad, pad, w - pad * 2, h - pad * 2, r);
   ovalCtx.stroke();
 
-  // Inner track groove
+  // Inner track groove with darker shade
   ovalCtx.lineWidth = 18;
-  ovalCtx.strokeStyle = '#251a45';
+  ovalCtx.strokeStyle = '#1f1638';
   ovalCtx.beginPath();
   ovalCtx.roundRect(pad, pad, w - pad * 2, h - pad * 2, r);
   ovalCtx.stroke();
@@ -515,19 +601,36 @@ function renderOvalLoop() {
     const pt = getStadiumPoint(t, w, h, pad);
     const rgb = currentLevel.colors[c - 1];
     const sh = loopShade[i];
+    
     // Organic deterministic per-slot grain scatter (no stripe pattern, zero flicker)
     const h1 = Math.sin(i * 12.9898) * 43758.5453;
     const h2 = Math.sin(i * 78.233) * 43758.5453;
     const ox = ((h1 - Math.floor(h1)) - 0.5) * 11;
     const oy = ((h2 - Math.floor(h2)) - 0.5) * 11;
+    
+    // Add glow effect for loop grains
+    const glowIntensity = 0.3 + Math.sin(Date.now() * 0.001 + i * 0.1) * 0.15;
+    
+    ovalCtx.shadowColor = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${glowIntensity})`;
+    ovalCtx.shadowBlur = 4;
     ovalCtx.fillStyle = rgbCss([
       Math.max(0, Math.min(255, rgb[0] + sh)),
       Math.max(0, Math.min(255, rgb[1] + sh)),
       Math.max(0, Math.min(255, rgb[2] + sh))
     ]);
     ovalCtx.fillRect(pt.x + ox - 1.5, pt.y + oy - 1.5, 3.2, 3.2);
+    ovalCtx.shadowBlur = 0;
   }
 }
+
+// Particle pool for pour stream effects
+const pourParticles = [];
+function initPourParticles() {
+  for (let i = 0; i < 30; i++) {
+    pourParticles.push({ x: 0, y: 0, life: 0, maxLife: 0 });
+  }
+}
+initPourParticles();
 
 function renderPourStream() {
   const w = streamCanvas.clientWidth || 26;
@@ -536,17 +639,46 @@ function renderPourStream() {
     streamCanvas.width = w;
     streamCanvas.height = h;
   }
-  streamCtx.fillStyle = '#534480';
+  
+  // Gradient background for depth
+  const bgGradient = streamCtx.createLinearGradient(0, 0, 0, h);
+  bgGradient.addColorStop(0, '#5a4d85');
+  bgGradient.addColorStop(1, '#4a3d75');
+  streamCtx.fillStyle = bgGradient;
   streamCtx.fillRect(0, 0, w, h);
 
   if (pourAnimTimer > 0 && lastPouredColor > 0) {
     pourAnimTimer--;
     const rgb = currentLevel.colors[lastPouredColor - 1];
-    streamCtx.fillStyle = rgbCss(rgb);
-    for (let k = 0; k < 14; k++) {
-      const sx = 5 + Math.random() * (w - 10);
-      const sy = Math.random() * h;
-      streamCtx.fillRect(sx, sy, 3, 4);
+    
+    // Spawn new particles
+    for (let k = 0; k < 8; k++) {
+      const p = pourParticles.find(p => p.life <= 0);
+      if (p) {
+        p.x = 5 + Math.random() * (w - 10);
+        p.y = Math.random() * h;
+        p.life = 20 + Math.random() * 15;
+        p.maxLife = p.life;
+      }
+    }
+    
+    // Update and draw particles
+    for (const p of pourParticles) {
+      if (p.life <= 0) continue;
+      p.life--;
+      
+      const lifeRatio = p.life / p.maxLife;
+      const alpha = 0.3 + lifeRatio * 0.7;
+      
+      // Glow effect
+      streamCtx.shadowColor = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+      streamCtx.shadowBlur = 6;
+      streamCtx.fillStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+      
+      // Draw grain with size variation
+      const size = 2.5 + (1 - lifeRatio) * 2;
+      streamCtx.fillRect(p.x, p.y, size, size * 1.2);
+      streamCtx.shadowBlur = 0;
     }
   }
 }
