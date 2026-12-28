@@ -154,10 +154,55 @@ Levels render but don't look identical to the original game. Known/likely gaps:
 - [x] Smoke test passed (all 7 modules loaded, 10 frames ran)
 - [x] Offline bundle rebuilt (SandArtDrop.html, 1,861,548 bytes)
 
-### Remaining Fidelity Gaps (Next Steps)
-1. **Compare phone screenshots** - Capture gameplay on phone and diff against `sample_renders/*.png` for visual fidelity
-2. **Level geometry matching** - Visual matching of barriers/pegs from gameplay (not encoded in bundle)
-3. **Optional cleanup** - Delete jdk21.zip and cmdline-tools.zip (~350 MB) if desired
+### Phase 6: Visual Fidelity Comparison Tool (Dec 28, 2026) — ✅ COMPLETE
+- [x] **Created [`compare_fidelity.py`](compare_fidelity.py:1)** — Python script using PIL + numpy to compare phone screenshots vs sample renders
+- [x] **Dual-source support** — compares against both `phone_screenshots/` (PWA gameplay) AND `play_store_screenshots/` (original game) directories
+- [x] **Flexible filename matching** — accepts `Level_27.png`, `Level_27_original.png`, or `Level_27-playstore.png` (stem prefix match)
+- [x] **Pixel difference metrics** — per-level mean absolute difference, max difference, percentage of pixels differing >20 in any channel
+- [x] **Color distribution analysis** — top-5 color frequency distributions for both sample and screenshot images
+- [x] **Worst-first sorting** — results sorted by mean_diff descending to highlight worst fidelity matches first
+- [x] **Overall summary** — prints best/worst fidelity matches across both sources
+- [x] **Created directories** — `phone_screenshots/` and `play_store_screenshots/` (empty, ready for user screenshots)
+- [x] **Smoke-tested** — script runs cleanly with empty directories, reports "No matching screenshots found" for both
+
+### Usage
+```bash
+python compare_fidelity.py
+```
 
 ---
-**Updated**: 2026-12-28T22:51Z
+
+## Phase 7 — Fidelity Improvements (Dec 28, 2026)
+
+**Goal:** Improve visual fidelity of the oval conveyor loop and optimize gradient performance.
+
+**Completed:**
+1. **Dense grain rendering** — `renderOvalLoop()` now renders all 1200 `LOOP_SLOTS` grains (previously skipped every other slot). Each grain uses deterministic sin-hash scatter (±5.5px offset, 3.2px fillRect, shadowBlur 4) for a dense, realistic sand appearance.
+2. **Gradient caching** — Track shell gradient (`#3d2d6b→#2a1e4f`, lineWidth 24) now cached via `ovalCtx._cachedGradient` / `ovalCanvas._lastH` pattern. Gradient created only when canvas height changes; reused otherwise. Fixed leftover duplicate `addColorStop()` lines that caused smoke-test TypeError.
+3. **Pipeline executed** — Cache-bust bumped to `?v=13` in root `index.html` and `www/index.html` (line 10 style.css + line 83 game.js). Synced `src/game.js` to `www/src/` and `android/app/src/main/assets/public/src/`. Smoke test passed: 7 modules loaded, 10 frames ran, "=== ALL SMOKE TESTS PASSED ===". Offline bundle rebuilt: `SandArtDrop.html` = **1,861,813 bytes** (was 1,861,548).
+
+**Key Findings/Decisions:**
+- Gradient caching reduces per-frame canvas API calls; critical for maintaining 60fps on mobile with 1200 grain renders.
+- Leftover duplicate code after refactoring (two `addColorStop` lines below the caching block) caused "addColorStop is not a function" smoke-test failure — fixed by removing the orphaned lines.
+- All sync targets updated: root `www/` and Android `assets/public/`.
+
+**Next Step:** Optional: git commit + push to deploy ?v=13 changes to GitHub Pages; optional: delete `jdk21.zip` and `cmdline-tools.zip` (~350 MB).
+
+### Remaining Fidelity Gaps (Next Steps)
+1. Capture screenshots from phone/Play Store to compare against PWA renders
+2. Run `compare_fidelity.py` to analyze pixel-level differences
+3. Match level geometry (container shapes, funnel positions) to source game
+4. Optional: clean up tooling artifacts (`jdk21.zip`, `cmdline-tools.zip`)
+
+---
+**Updated**: 2026-12-28T23:10Z
+Place PWA gameplay screenshots in `phone_screenshots/` and original-game Play Store screenshots in `play_store_screenshots/`, both named after the level shown (e.g., `Level_27.png`). The script will output per-level metrics and an overall best/worst summary.
+
+### Remaining Fidelity Gaps (Next Steps)
+1. **Capture screenshots** — User places PWA screenshots on phone + original-game screenshots from Play Store into respective directories
+2. **Run comparison** — Execute `python compare_fidelity.py` and analyze worst matches (highest mean_diff)
+3. **Level geometry matching** - Visual matching of barriers/pegs from gameplay (not encoded in bundle)
+4. **Optional cleanup** - Delete jdk21.zip and cmdline-tools.zip (~350 MB) if desired
+
+---
+**Updated**: 2026-12-28T23:01Z

@@ -587,10 +587,19 @@ function renderOvalLoop() {
   const pad = 15;
   const r = (h - pad * 2) / 2;
 
+  // Track shell gradient (cached to avoid per-frame creation)
+  let trackGradient;
+  if (!ovalCtx._cachedGradient || ovalCanvas._lastH !== h) {
+    trackGradient = ovalCtx.createLinearGradient(0, pad, 0, h - pad);
+    trackGradient.addColorStop(0, '#3d2d6b');
+    trackGradient.addColorStop(1, '#2a1e4f');
+    ovalCtx._cachedGradient = trackGradient;
+    ovalCanvas._lastH = h;
+  } else {
+    trackGradient = ovalCtx._cachedGradient;
+  }
+
   // Outer stadium track shell with gradient
-  const trackGradient = ovalCtx.createLinearGradient(0, pad, 0, h - pad);
-  trackGradient.addColorStop(0, '#3d2d6b');
-  trackGradient.addColorStop(1, '#2a1e4f');
   ovalCtx.lineWidth = 24;
   ovalCtx.lineCap = 'round';
   ovalCtx.strokeStyle = trackGradient;
@@ -606,8 +615,8 @@ function renderOvalLoop() {
   ovalCtx.stroke();
 
   // Packed granular sand riding around the entire stadium perimeter with visible individual shaded grains
-  for (let i = 0; i < LOOP_SLOTS; i += 2) {
-    const c = loopRing[i] || loopRing[i + 1];
+  for (let i = 0; i < LOOP_SLOTS; i++) {
+    const c = loopRing[i];
     if (c === 0) continue;
     const t = ((i + loopHead) % LOOP_SLOTS) / LOOP_SLOTS;
     const pt = getStadiumPoint(t, w, h, pad);
