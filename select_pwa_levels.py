@@ -83,6 +83,8 @@ def main():
             "name": name,
             "difficulty": diff,
             "theme": lv.get("ColorTheme", ""),
+            "mainTargets": lv.get("MainTargets", 32),
+            "sequencesCount": lv.get("SequencesCount", 4),
             "width": w,
             "height": h,
             "pixels": pixels_2d,
@@ -116,6 +118,8 @@ def main():
         lines.append(f"    name: '{lv['name']}',")
         lines.append(f"    difficulty: '{lv['difficulty']}',")
         lines.append(f"    theme: '{lv['theme']}',")
+        lines.append(f"    MainTargets: {lv['mainTargets']},")
+        lines.append(f"    SequencesCount: {lv['sequencesCount']},")
         lines.append(f"    colors: PALETTE,")
         lines.append(f"    width: {w},")
         lines.append(f"    height: {h},")

@@ -182,7 +182,7 @@ html, body {
   position: absolute;
   top: 8%;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-50%) translateY(-10px);
   background: rgba(39, 27, 71, 0.92);
   color: #fff;
   padding: 6px 16px;
@@ -191,6 +191,15 @@ html, body {
   font-size: 13px;
   pointer-events: none;
   z-index: 6;
+  opacity: 0;
+  animation: toastIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes toastIn {
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
 }
 
 /* === MODAL === */
@@ -203,6 +212,12 @@ html, body {
   display: grid;
   place-items: center;
   z-index: 10;
+  animation: overlayIn 0.25s ease forwards;
+}
+
+@keyframes overlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .modal {
@@ -218,6 +233,18 @@ html, body {
   gap: 8px;
   min-width: 245px;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.25);
+  animation: modalIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.85) translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 .modal-emoji { font-size: 38px; }
@@ -438,11 +465,21 @@ html, body {
   gap: 5px;
   cursor: pointer;
   box-shadow: 0 4px 10px var(--shadow);
+  transition: all 0.15s ease;
 }
 
 .booster-btn:active {
-  transform: translateY(2px);
+  transform: translateY(2px) scale(0.96);
   border-bottom-width: 2px;
+}
+
+.booster-btn.pulse {
+  animation: boosterPulse 0.5s ease;
+}
+
+@keyframes boosterPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); box-shadow: 0 6px 14px rgba(245, 158, 11, 0.4); }
 }
 
 .booster-btn.active {
@@ -452,3 +489,44 @@ html, body {
 
 .b-icon { font-size: 16px; }
 .b-name { font-size: 12px; font-weight: 800; color: var(--ink); }
+
+/* === CONFETTI WIN CELEBRATION === */
+.confetti-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 11;
+  overflow: hidden;
+}
+
+.confetti-burst span {
+  position: absolute;
+  top: -20px;
+  font-size: 18px;
+  animation: confettiFall 2.5s ease-out forwards;
+  opacity: 0;
+}
+
+.confetti-burst span:nth-child(1) { left: 5%; animation-delay: 0s; }
+.confetti-burst span:nth-child(2) { left: 10%; animation-delay: 0.05s; }
+.confetti-burst span:nth-child(3) { left: 15%; animation-delay: 0.1s; }
+.confetti-burst span:nth-child(4) { left: 20%; animation-delay: 0.15s; }
+.confetti-burst span:nth-child(5) { left: 25%; animation-delay: 0.2s; }
+.confetti-burst span:nth-child(6) { left: 30%; animation-delay: 0.25s; }
+.confetti-burst span:nth-child(7) { left: 35%; animation-delay: 0.3s; }
+.confetti-burst span:nth-child(8) { left: 40%; animation-delay: 0.35s; }
+.confetti-burst span:nth-child(9) { left: 45%; animation-delay: 0.4s; }
+.confetti-burst span:nth-child(10) { left: 50%; animation-delay: 0.45s; }
+.confetti-burst span:nth-child(11) { left: 55%; animation-delay: 0.5s; }
+.confetti-burst span:nth-child(12) { left: 60%; animation-delay: 0.55s; }
+
+@keyframes confettiFall {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(120vh) rotate(720deg);
+    opacity: 0;
+  }
+}

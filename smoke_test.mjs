@@ -26,7 +26,7 @@ const elements = {};
 function makeElement(id) {
   const el = {
     id,
-    style: {},
+    style: { setProperty: () => {} },
     classList: { add: () => {}, remove: () => {}, toggle: () => {}, contains: () => false },
     textContent: '',
     innerHTML: '',
@@ -40,6 +40,7 @@ function makeElement(id) {
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 144, height: 144 }),
     querySelector: () => makeElement(id + '-child'),
     querySelectorAll: () => [],
+    closest: (sel) => sel === '.tub' ? makeElement(id + '-tub') : null,
   };
   return el;
 }

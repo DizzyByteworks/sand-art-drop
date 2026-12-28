@@ -461,6 +461,18 @@ function stepLoopAndBuckets() {
         : `You cleared "${currentLevel.name}"!`;
       modalBtnEl.textContent = 'Next Level';
       overlayEl.classList.remove('hidden');
+      
+      // Confetti celebration
+      const burst = document.createElement('div');
+      burst.className = 'confetti-burst';
+      const emojis = ['🎉', '✨', '🌟', '🎊', '💫', '⭐', '🎈', '🎁', '🏆', '🎯', '🎪', '🎭'];
+      for (let i = 0; i < 12; i++) {
+        const span = document.createElement('span');
+        span.textContent = emojis[i % emojis.length];
+        burst.appendChild(span);
+      }
+      document.body.appendChild(burst);
+      setTimeout(() => burst.remove(), 3000);
     } else if (loopClogged) {
       ended = true;
       won = false;
@@ -696,8 +708,17 @@ function tick() {
 }
 
 // === BOOSTERS ===
+// Booster helper: add pulse animation to booster button
+function pulseBooster(btn) {
+  btn.classList.remove('pulse');
+  void btn.offsetWidth; // trigger reflow
+  btn.classList.add('pulse');
+  setTimeout(() => btn.classList.remove('pulse'), 500);
+}
+
 document.getElementById('boost-magnet').addEventListener('click', () => {
   if (ended) return;
+  const btn = document.getElementById('boost-magnet');
   const counts = [0, 0, 0, 0, 0];
   for (let i = 0; i < LOOP_SLOTS; i++) if (loopRing[i]) counts[loopRing[i]]++;
   let topColor = 1;
@@ -710,11 +731,13 @@ document.getElementById('boost-magnet').addEventListener('click', () => {
     clearedGrains += removed;
     sfx.playClear(3);
     showToast(`Magnet cleared ${removed} grains!`);
+    pulseBooster(btn);
   }
 });
 
 document.getElementById('boost-shuffle').addEventListener('click', () => {
   if (ended) return;
+  const btn = document.getElementById('boost-shuffle');
   // Rotate each column's queue so a needed color from the belt moves to the top
   const counts = [0, 0, 0, 0, 0];
   for (let i = 0; i < LOOP_SLOTS; i++) if (loopRing[i]) counts[loopRing[i]]++;
@@ -729,6 +752,7 @@ document.getElementById('boost-shuffle').addEventListener('click', () => {
   renderBucketsDOM();
   sfx.playRotate();
   showToast('Buckets Matched!');
+  pulseBooster(btn);
 });
 
 boostBrushBtn.addEventListener('click', () => {
@@ -738,6 +762,7 @@ boostBrushBtn.addEventListener('click', () => {
   boostBrushBtn.classList.add('active');
   sfx.playRotate();
   showToast('2x Big Brush (6s)!');
+  pulseBooster(boostBrushBtn);
   clearTimeout(boostBrushBtn._t);
   boostBrushBtn._t = setTimeout(() => {
     brushRadius = boostBrushBtn._originalRadius || 8;
