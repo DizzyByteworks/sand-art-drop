@@ -188,21 +188,28 @@ python compare_fidelity.py
 
 **Next Step:** Optional: git commit + push to deploy ?v=13 changes to GitHub Pages; optional: delete `jdk21.zip` and `cmdline-tools.zip` (~350 MB).
 
-### Remaining Fidelity Gaps (Next Steps)
-1. Capture screenshots from phone/Play Store to compare against PWA renders
-2. Run `compare_fidelity.py` to analyze pixel-level differences
-3. Match level geometry (container shapes, funnel positions) to source game
-4. Optional: clean up tooling artifacts (`jdk21.zip`, `cmdline-tools.zip`)
+### Phase 8 — YouTube Video Screenshot Extraction & Fidelity Comparison (Dec 28, 2026) — ✅ COMPLETE
+- [x] Downloaded YouTube walkthrough video (https://www.youtube.com/watch?v=avolveyh0Nw, 8:35, covers Levels 1-5) via `python -m yt_dlp`
+- [x] Extracted 103 frames with ffmpeg (`-vf fps=1/5`) into `frames/`
+- [x] Copied 5 gameplay frames into `play_store_screenshots/` as `Level_1.png`…`Level_5.png` (frame_005/010/030/050/075)
+- [x] Created [`render_levels_1_5.py`](render_levels_1_5.py:1) — renders Level_1..Level_5 from `extracted/levels_pwa.json` into `sample_renders/` (160×160 PNGs)
+- [x] Fixed `compare_fidelity.py` crop bug: the 2×-size gate (`arr1.shape[1]*2 <= arr2.shape[1]`) never triggered for 288-wide screenshots (320 > 288), so `find_artwork_region()` crop never ran. Removed the gate; any shape mismatch now tries the crop first, falls back to LANCZOS resize.
+- [x] Fixed PIL slice TypeError (`'Image' object is not subscriptable`) by using `.crop((x, y, x+rw, y+rh))` instead of numpy indexing on a PIL Image.
+- [x] Deleted temporary `debug_crop.py` debug artifact.
+
+**Fidelity results (after crop fix, worst-first):**
+| Level | mean_diff | pixels differing |
+|-------|-----------|------------------|
+| Level_1 | 137.66 (worst) | 100.0% |
+| Level_4 | 126.39 | 99.9% |
+| Level_3 | 91.63 | 93.1% |
+| Level_2 | 89.31 | 96.3% |
+| Level_5 | 83.25 (best) | 95.2% |
+
+Level_1 improved from 152.89 → 137.66 after enabling the crop. Residual diffs are expected: video frames show fully-filled artwork + blue UI chrome (top colors are blues ~99/142/210 at 32-55% coverage), while PWA sample renders show raw sand data with mostly dark background ((20,20,20) ≈ 99.5%). The metric measures data fidelity, not visual state.
+
+**Next Step:** Level geometry matching (barriers/funnel positions) from gameplay; optional cleanup of `jdk21.zip`/`cmdline-tools.zip` (~350 MB).
 
 ---
-**Updated**: 2026-12-28T23:10Z
-Place PWA gameplay screenshots in `phone_screenshots/` and original-game Play Store screenshots in `play_store_screenshots/`, both named after the level shown (e.g., `Level_27.png`). The script will output per-level metrics and an overall best/worst summary.
-
-### Remaining Fidelity Gaps (Next Steps)
-1. **Capture screenshots** — User places PWA screenshots on phone + original-game screenshots from Play Store into respective directories
-2. **Run comparison** — Execute `python compare_fidelity.py` and analyze worst matches (highest mean_diff)
-3. **Level geometry matching** - Visual matching of barriers/pegs from gameplay (not encoded in bundle)
-4. **Optional cleanup** - Delete jdk21.zip and cmdline-tools.zip (~350 MB) if desired
-
----
-**Updated**: 2026-12-28T23:01Z
+**Updated**: 2026-12-28T23:25Z
+Place PWA gameplay screenshots in `phone_screenshots/` and original-game screenshots in `play_store_screenshots/`, both named after the level shown (e.g., `Level_27.png`). The script will output per-level metrics and an overall best/worst summary.
