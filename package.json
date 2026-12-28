@@ -1,0 +1,17 @@
+{
+  "name": "sand-art-game",
+  "version": "1.0.0",
+  "description": "A clean, modular falling-sand puzzle game built with HTML5 Canvas and zero external dependencies.",
+  "main": "sw.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/core": "^9.2.1"
+  }
+}

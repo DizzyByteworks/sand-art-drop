@@ -1,0 +1,6 @@
+# Workspace Rules (32k Local Model — Accuracy & Efficiency)
+
+1. **State & Handoff:** At the start of a new task (or after context condensing), read `PROGRESS.md` first. Update `PROGRESS.md` at major milestones—overwrite stale entries and keep it under ~60 lines with: Goal, Completed, Key Findings/Decisions, and Next Step.
+2. **Source of Truth:** Edit source files in `src/`, `index.html`, and `style.css` — never edit the generated `SandArtDrop.html` directly, and never read `src/levelsData.js` directly (it is 2.45 MB and will overflow 32k context; inspect it with a short Python script if needed). Run `python build_offline.py` to rebuild `SandArtDrop.html` after source changes.
+3. **32k Context Hygiene:** Keep terminal outputs bounded (use `--token-limit 4000`, `Select-Object -First`, or targeted line ranges on file reads) so no single command floods the 32k context window.
+4. **Accuracy First:** Verify changes by running tests or `build_offline.py` before marking a task complete; never guess file contents or command results.

@@ -1,0 +1,8 @@
+# Keep large binaries, toolchains, and generated bundles out of Roo Code's file index & context
+tools/
+apk/
+SandArtDrop.html
+src/levelsData.js
+*.zip
+*.jar
+*.apk

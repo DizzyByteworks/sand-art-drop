@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#b88cff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Sand Art Drop</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css?v=7" />
+</head>
+<body>
+  <div id="app">
+    <header class="hud">
+      <label class="circle-btn" title="Load Image as Level" aria-label="Load Image">
+        📷
+        <input id="img-input" type="file" accept="image/*" hidden />
+      </label>
+
+      <div class="level-pill">
+        <span class="level-text">LEVEL <strong id="level-num">1</strong> • <span id="level-title">Sunset Pyramid</span></span>
+        <span id="cleared-pct" class="cleared-badge">0%</span>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-sound" class="circle-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-restart" class="circle-btn" title="Restart Level" aria-label="Restart Level">↻</button>
+      </div>
+    </header>
+
+    <main class="board-wrap">
+      <div id="toast" class="toast hidden"></div>
+      <div class="shield-frame">
+        <div class="shield-inner">
+          <canvas id="game-canvas"></canvas>
+        </div>
+      </div>
+      <div class="spout-connector">
+        <canvas id="stream-canvas"></canvas>
+      </div>
+
+      <div id="overlay" class="overlay hidden">
+        <div class="modal">
+          <div id="modal-emoji" class="modal-emoji">🎉</div>
+          <h2 id="modal-title">Level Complete!</h2>
+          <p id="modal-msg">All sand sorted cleanly.</p>
+          <button id="btn-modal-action" class="primary-btn">Next Level</button>
+        </div>
+      </div>
+    </main>
+
+    <section class="oval-section">
+      <div class="oval-wrap">
+        <canvas id="oval-canvas"></canvas>
+        <div id="oval-meter" class="oval-meter">
+          <div id="oval-meter-fill" class="oval-meter-fill"></div>
+          <span id="belt-pct" class="oval-meter-text">0%</span>
+          <span id="warn-badge" class="warn-badge hidden">!</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="buckets-section">
+      <div id="bucket-grid" class="bucket-grid"></div>
+    </section>
+
+    <footer class="boosters">
+      <button id="boost-magnet" class="booster-btn" title="Clear top color from loop">
+        <span class="b-icon">🧲</span>
+        <span class="b-name">Magnet</span>
+      </button>
+      <button id="boost-shuffle" class="booster-btn" title="Match top buckets to loop">
+        <span class="b-icon">🔀</span>
+        <span class="b-name">Match</span>
+      </button>
+      <button id="boost-brush" class="booster-btn" title="2x Brush for 6s">
+        <span class="b-icon">💥</span>
+        <span class="b-name">Big Brush</span>
+      </button>
+    </footer>
+  </div>
+
+  <script type="module" src="src/game.js?v=7"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Large toolchains / binaries (not needed for Pages deploy)
+jdk-21.0.13.1+2/
+android-sdk/
+tools/
+apk/
+temp_apk_extract/
+*.zip
+*.jar
+*.apk
+*.bundle
+
+# Large intermediate extraction data (regenerable from the APK bundle)
+extracted/levels_decoded.json
+extracted/levels_pwa.json
+
+# Node
+node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db

@@ -1,0 +1,6 @@
+{
+  "appId": "com.sandart.game",
+  "appName": "Sand Art",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
